@@ -455,18 +455,26 @@ function draw() {
     ctx.stroke();
   }
 
-  // TODO ②: board 고정 블록 그리기
-  //   for (let r = 0; r < ROWS; r++) {
-  //     for (let c = 0; c < COLS; c++) {
-  //       if (board[r][c]) drawBlock(c, r, board[r][c]);
-  //     }
-  //   }
+  // ② board에 고정된 블록 그리기
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c]) {
+        drawBlock(c, r, board[r][c]);
+      }
+    }
+  }
 
-  // TODO ③: currentPiece 그리기
-  //   currentPiece.shape 의 값이 1인 칸을
-  //   drawBlock(currentPiece.x + col, currentPiece.y + row, currentPiece.color) 로 그리기
+  // ③ 현재 떨어지는 블록 그리기
+  if (currentPiece) {
+    for (let row = 0; row < currentPiece.shape.length; row++) {
+      for (let col = 0; col < currentPiece.shape[row].length; col++) {
+        if (currentPiece.shape[row][col] === 1) {
+          drawBlock(currentPiece.x + col, currentPiece.y + row, currentPiece.color);
+        }
+      }
+    }
+  }
 }
-
 // ============================================================
 //  TODO 8: 키보드 입력 처리
 //  ─────────────────────────────────────────────────────────
@@ -485,25 +493,52 @@ document.addEventListener('keydown', (e) => {
 
   switch (e.key) {
     case 'ArrowLeft':
-      // TODO: 왼쪽 이동
+      // 왼쪽으로 한 칸 이동, 충돌이 없을 때만 적용
+      if (!isCollision(currentPiece, -1, 0)) {
+        currentPiece.x -= 1;
+      }
       break;
 
     case 'ArrowRight':
-      // TODO: 오른쪽 이동
+      // 오른쪽으로 한 칸 이동, 충돌이 없을 때만 적용
+      if (!isCollision(currentPiece, 1, 0)) {
+        currentPiece.x += 1;
+      }
       break;
 
     case 'ArrowDown':
-      // TODO: 빠른 하강
+      // 빠른 하강: 충돌이 없으면 한 칸 내리고, 충돌하면 바로 고정 처리
+      if (!isCollision(currentPiece, 0, 1)) {
+        currentPiece.y += 1;
+      } else {
+        placePiece();
+        clearLines();
+        createPiece();
+
+        // 새로 생성된 블록이 곧바로 충돌하면 게임 오버
+        if (isCollision(currentPiece, 0, 0)) {
+          gameOver = true;
+          showGameOver();
+        }
+      }
       break;
 
-    case 'ArrowUp':
-      // TODO: 블록 회전
+    case 'ArrowUp': {
+      // 회전된 모양을 만들어 충돌 여부를 먼저 확인
+      const rotatedShape = rotate(currentPiece.shape);
+      const rotatedPiece = { ...currentPiece, shape: rotatedShape };
+
+      if (!isCollision(rotatedPiece, 0, 0)) {
+        // 충돌이 없으면 회전 적용
+        currentPiece.shape = rotatedShape;
+      }
+      // 충돌이면 아무 것도 하지 않고 기존 shape 유지
       break;
+    }
   }
 
   draw();  // 이동 후 바로 화면 갱신
 });
-
 // ============================================================
 //  TODO 9: gameLoop(timestamp)
 //  ─────────────────────────────────────────────────────────
@@ -526,7 +561,30 @@ document.addEventListener('keydown', (e) => {
 function gameLoop(timestamp) {
   if (gameOver) return;
 
-  // TODO: 여기에 구현하세요
+  // 이전 프레임과의 시간 차이 계산
+  const deltaTime = timestamp - lastTime;
+
+  // dropInterval이 지났으면 자동으로 한 칸 하강
+  if (deltaTime > dropInterval) {
+    if (!isCollision(currentPiece, 0, 1)) {
+      // 충돌 없으면 한 칸 아래로 이동
+      currentPiece.y += 1;
+    } else {
+      // 충돌이면 현재 블록을 보드에 고정하고 다음 블록 준비
+      placePiece();
+      clearLines();
+      createPiece();
+
+      // 새로 생성된 블록이 곧바로 충돌하면 게임 오버 처리
+      if (isCollision(currentPiece, 0, 0)) {
+        gameOver = true;
+        showGameOver();
+      }
+    }
+
+    // 마지막 하강 시각 갱신
+    lastTime = timestamp;
+  }
 
   draw();  // 일단 매 프레임 draw 는 실행되도록 유지
   requestAnimationFrame(gameLoop);
