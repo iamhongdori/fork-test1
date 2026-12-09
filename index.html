@@ -354,8 +354,20 @@ function rotate(shape) {
 //  board[y][x] = currentPiece.color 로 설정하세요.
 // ============================================================
 function placePiece() {
-  // TODO: 여기에 구현하세요
+  // currentPiece.shape을 순회하며 값이 1인 칸을 board에 고정
+  for (let row = 0; row < currentPiece.shape.length; row++) {
+    for (let col = 0; col < currentPiece.shape[row].length; col++) {
+      if (currentPiece.shape[row][col] === 1) {
+        const boardX = currentPiece.x + col;
+        const boardY = currentPiece.y + row;
 
+        // 보드 범위 안인 경우에만 색상 고정 (화면 위쪽 밖은 무시)
+        if (boardY >= 0 && boardY < ROWS && boardX >= 0 && boardX < COLS) {
+          board[boardY][boardX] = currentPiece.color;
+        }
+      }
+    }
+  }
 }
 
 // ============================================================
@@ -378,8 +390,36 @@ function placePiece() {
 //    dropInterval = Math.max(100, 1000 - (level - 1) * 100);
 // ============================================================
 function clearLines() {
-  // TODO: 여기에 구현하세요
+  // 모든 칸이 채워진(=null이 없는) 행의 인덱스를 찾음
+  let clearedCount = 0;
 
+  for (let r = ROWS - 1; r >= 0; r--) {
+    const isFull = board[r].every((cell) => cell !== null);
+
+    if (isFull) {
+      // 가득 찬 행 제거
+      board.splice(r, 1);
+      // 맨 위에 빈 행 추가 (전체 크기 유지)
+      board.unshift(new Array(COLS).fill(null));
+      clearedCount++;
+
+      // 행을 제거하면서 인덱스가 당겨지므로 같은 r을 다시 검사
+      r++;
+    }
+  }
+
+  // 제거한 줄 수에 따라 점수 계산
+  if (clearedCount > 0) {
+    const points = [0, 100, 300, 500, 800];
+    score += points[clearedCount] * level;
+
+    // 누적 라인 수와 레벨, 하강 속도 갱신
+    linesCleared += clearedCount;
+    level = Math.floor(linesCleared / 10) + 1;
+    dropInterval = Math.max(100, 1000 - (level - 1) * 100);
+
+    updateUI();
+  }
 }
 
 // ============================================================
